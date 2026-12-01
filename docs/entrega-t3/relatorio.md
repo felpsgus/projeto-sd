@@ -82,7 +82,7 @@ Escritas **não** têm retry. Um `CreateTask` que chegou ao Tasks e perdeu a res
 | Tasks em `--scaling=0` | `Unavailable`; 3 tentativas (0,1 a 0,6 s) e `503` com `tasks.unavailable` |
 | `Backends__GrpcRetryMaxAttempts=4`, alterado no painel | 4 tentativas, sem rebuild |
 | Login, cadastro e perfil durante a queda | funcionam |
-| Volta do Tasks | 1º ciclo: a primeira chamada, 47 s depois, respondeu `200`; 2º ciclo: a primeira com sucesso veio 1min54 depois |
+| Volta do Tasks | 1º ciclo: a primeira chamada, 47 s depois, respondeu `200`; 2º ciclo: a primeira com sucesso veio 1min54 depois; 3º, já com o mínimo de uma instância restaurado: `200` na primeira chamada, 48 s depois |
 
 **Limite conhecido.** No segundo ciclo, por cerca de 1min30 depois da volta, a borda do Google respondeu 500 sem encaminhar a chamada ao Tasks. O Gateway recebe isso como `Unknown`, e a resposta é `500`, sem retry. As criações tentadas nesse intervalo não chegaram ao Tasks. O mapeamento não foi ampliado porque tratar todo `Unknown` como indisponibilidade esconderia erros reais do serviço.
 

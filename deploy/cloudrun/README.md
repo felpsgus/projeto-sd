@@ -116,7 +116,7 @@ Operações de escrita (criar) **não** são retentadas (D-44): só leituras.
    uma página de erro do Google, que não chega ao Tasks; o Gateway a recebe como `Unknown`, sem retry e sem
    `503`. Não mudamos o código: 3 tentativas em menos de 1 s não cobrem a janela, e mapear todo `Unknown`
    para `503` esconderia erro real do Tasks. O `--scaling=auto` também apagava o `--min 1`; o `TasksUp` agora
-   o restaura (**falta medir a volta assim**).
+   o restaura; com isso, a primeira chamada, 48 s depois, deu `200` em 2,5 s, sem nenhum 500 (um ciclo).
 2. O `db-f1-micro` aguenta? Se faltar conexão ou memória, `db-g1-small` antes de qualquer tier dedicado.
 3. **Cloud SQL Studio:** medido em 30/11/2026, a consulta do roteiro (6:00-7:30) funciona com o banco sem IP público (precisa de `--data-api-access=ALLOW_DATA_API`, já no `provision.ps1`).
 4. Latência do Register/Login (PBKDF2 de 600 mil iterações, ~1,6 s numa vCPU compartilhada; o timeout
