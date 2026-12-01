@@ -1,5 +1,7 @@
 # TodoList distribuído no Cloud Run: relatório técnico da entrega T3
 
+**Felipe Augusto Lopes Veras e Norton Almeida Pontes** · Sistemas Distribuídos · Trabalho 3 · dezembro de 2026
+
 Repositório: https://github.com/felpsgus/projeto-sd (branch `entrega-t3`). Projeto GCP `sd-26-2`, região `us-central1`.
 
 ## 1. Contexto de negócio e motivação
@@ -123,7 +125,7 @@ A exposição é uma escolha de projeto (D-32 e D-45): o Gateway é a única bor
 - **Frontend**: multi-stage (`node:24.21.0-alpine` compila; `nginxinc/nginx-unprivileged:alpine` serve na porta 8080, não-root). O nginx lê o upstream do Gateway de `GATEWAY_UPSTREAM`, com esquema `https://`.
 - **Migração**: `alpine:3.23` com só o cliente `postgresql18-client` e os dois SQL; `USER nobody`.
 
-| Imagem | Antes do BE-44 | Depois |
+| Imagem | Antes | Depois |
 |---|---|---|
 | identity | 393 MB | 292 MB |
 | tasks | 388 MB | 287 MB |

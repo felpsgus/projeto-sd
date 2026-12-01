@@ -84,9 +84,9 @@ relatar '4. POST /api/auth/login (conta recém-cadastrada)' "$status" 200
 token="$(sed -n 's/.*"accessToken":"\([^"]*\)".*/\1/p' "$CORPO")"
 [[ -n "$token" ]] || echo "        Sem accessToken no corpo do passo 4: os passos seguintes vão falhar em cascata."
 
-# 2b. Token adulterado (último caractere trocado) -> 401: exercita a assinatura RS256, que o token lixo não exercita.
+# 2b. Token adulterado (último caractere trocado; A vira Q porque B só muda bits de preenchimento) -> 401: exercita a assinatura RS256, que o token lixo não exercita.
 if [[ -n "$token" ]]; then
-    if [[ "${token: -1}" == "A" ]]; then trocado="B"; else trocado="A"; fi
+    if [[ "${token: -1}" == "A" ]]; then trocado="Q"; else trocado="A"; fi
     status="$(chamar POST /api/tasks '{"title":"smoke token adulterado"}' "${token%?}$trocado")"
     relatar '2b. POST /api/tasks com token adulterado' "$status" 401 auth.unauthorized
 fi

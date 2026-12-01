@@ -12,9 +12,9 @@
         public.pem    SubjectPublicKeyInfo, RSA pública — só o Gateway lê este arquivo (Jwt:PublicKeyPath)
 
     O par gerado aqui é para desenvolvimento local (`dotnet run`) e para o perfil
-    `full` do docker-compose — nunca para o Cloud Run. No Cloud Run, o par é enviado ao
-    Secret Manager por `deploy/cloudrun/provision.ps1` (D-38): nenhuma
-    chave sai daqui para lá, e nenhuma chave de teste é reaproveitada em produção.
+    `full` do docker-compose. O `deploy/cloudrun/provision.ps1` envia ao Secret Manager o
+    par que estiver em `.secrets/jwt` (D-38): para não reaproveitar a chave local, gere um
+    par novo com `-Force` antes da primeira execução dele.
 
     Por padrão grava em `<raiz do repositório>/.secrets/jwt` — pasta ignorada pelo
     git (.gitignore: `.secrets/`, `*.pem`). NUNCA versione o conteúdo desta pasta.
@@ -82,6 +82,6 @@ Write-Host "  $privatePath  (PKCS8, RSA privada — só o Identity lê, Jwt:Priv
 Write-Host "  $publicPath   (SubjectPublicKeyInfo, RSA pública — só o Gateway lê, Jwt:PublicKeyPath)"
 Write-Host ""
 Write-Host "ATENÇÃO: estes arquivos NUNCA devem ser versionados (.gitignore já ignora" -ForegroundColor Yellow
-Write-Host "'.secrets/' e '*.pem'). Não copie este par para o Cloud Run nem para nenhum ambiente" -ForegroundColor Yellow
-Write-Host "de implantação — no Cloud Run as chaves vão ao Secret Manager via deploy/cloudrun/provision.ps1." -ForegroundColor Yellow
+Write-Host "'.secrets/' e '*.pem'). O deploy/cloudrun/provision.ps1 envia este par ao" -ForegroundColor Yellow
+Write-Host "Secret Manager; para não reaproveitar a chave local, gere outro com -Force antes dele." -ForegroundColor Yellow
 Write-Host ""
