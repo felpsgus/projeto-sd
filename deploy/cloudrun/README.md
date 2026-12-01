@@ -25,7 +25,7 @@ Internet ──► frontend (nginx) ──HTTPS──► gateway ──gRPC/HTTP
 ./deploy/cloudrun/provision.ps1 -DryRun     # leia o que vai fazer; depois rode sem -DryRun (uma vez)
 ./scripts/publish-images.ps1                # anote a tag impressa
 ./deploy/cloudrun/deploy.ps1 -Tag <tag>     # job de migração + identity + tasks + gateway + frontend
-DEMO_PASSWORD=... bash deploy/cloudrun/smoke.sh <url-do-frontend>
+DEMO_PASSWORD=... bash deploy/cloudrun/smoke.sh <url-do-frontend>   # no Git Bash (no PowerShell, `bash` pode ser o WSL)
 ```
 
 - `provision.ps1` habilita `run`, `secretmanager` e `iam` (a `iam` está desligada hoje), confere o
@@ -48,10 +48,14 @@ continuam sem IAM (D-45); a barreira é o ingress.
 
 ## 4. Dia da apresentação
 
-1. **~30 min antes:** `./deploy/cloudrun/demo.ps1 -Action Warmup` (liga o banco, `--min 1` no nível do serviço, sem revisão nova, nos
+1. **~45 min antes:** `./deploy/cloudrun/demo.ps1 -Action Warmup` (liga o banco, `--min 1` no nível do serviço, sem revisão nova, nos
    4 serviços). Depois o `smoke.sh` contra a URL pública: tudo OK, e deixe uma aba do app já logada.
+   No ensaio o banco levou 12 min para ligar (18 min até tudo pronto). Se o Warmup parar no banco (timeout ou
+   "pending blocking operation"), espere `gcloud sql instances describe banco-1 --format "value(state)"` dizer
+   `RUNNABLE` e rode o Warmup de novo: ele para antes de aquecer os serviços.
 2. **Depois:** `./deploy/cloudrun/demo.ps1 -Action Cooldown` (volta a 0 e para o banco). Não esqueça.
-3. Se o Tasks ficou derrubado: `demo.ps1 -Action TasksUp` antes de qualquer outra coisa.
+3. Se o Tasks ficou derrubado: `demo.ps1 -Action TasksUp` antes de qualquer outra coisa. Ele deixa `--min 1` no
+   Tasks; fora da demo, rode o `Cooldown` em seguida.
 
 ## 5. Roteiro de 15 minutos
 
@@ -71,8 +75,9 @@ abaixo, o app (logado em outra conta), terminal com `demo.ps1`.
 | 12:30-15:00 | Folga e perguntas | | |
 
 **Queda do Tasks (3 min):** `demo.ps1 -Action TasksDown` -> na aba do app, login e perfil seguem
-funcionando, a lista mostra o aviso de indisponível -> Cloud Logging -> `TasksUp` -> "tentar de novo"
-traz as mesmas tarefas do banco. Login e perfil funcionam porque o Identity está de pé; Identity fora
+funcionando, a lista mostra o aviso de indisponível -> `TasksUp` **já** -> Cloud Logging por ~2 min -> só então
+"Tentar novamente", que traz as mesmas tarefas do banco. Não clique antes: logo depois do `TasksUp` o Google
+pode responder 500 por cerca de 1min30 sem chegar ao Tasks (seção 7, item 1). Login e perfil funcionam porque o Identity está de pé; Identity fora
 do ar (D-28, fail-closed) fica em slide, não na demo.
 
 **Filtro do Cloud Logging** (as retentativas do gateway, nível Debug da categoria do cliente gRPC):
@@ -104,9 +109,14 @@ Operações de escrita (criar) **não** são retentadas (D-44): só leituras.
 
 ## 7. O que medir no 1º ensaio
 
-1. **Código gRPC recebido com `TasksDown`.** Se não for `Unavailable` (por exemplo `Unimplemented`
-   vindo de um 404), **abra uma tarefa nova antes de mexer**: o código entra nos retentáveis e no
-   mapeamento para `503`, com teste. Registre o resultado aqui.
+1. **Código gRPC recebido com `TasksDown`. Medido em 30/11/2026:** `Unavailable`; 3 tentativas
+   (`Retry: True, True, False`) em 0,1 a 0,6 s e `503`. Com `Backends__GrpcRetryMaxAttempts=4` pelo painel, 4.
+   **Na volta (`TasksUp`):** em um ciclo, a primeira chamada (47 s depois) deu `200` em 3,7 s; no outro,
+   todas as chamadas de tarefas deram `500` até 1min30 depois, e a primeira a passar foi 1min54 depois. É
+   uma página de erro do Google, que não chega ao Tasks; o Gateway a recebe como `Unknown`, sem retry e sem
+   `503`. Não mudamos o código: 3 tentativas em menos de 1 s não cobrem a janela, e mapear todo `Unknown`
+   para `503` esconderia erro real do Tasks. O `--scaling=auto` também apagava o `--min 1`; o `TasksUp` agora
+   o restaura (**falta medir a volta assim**).
 2. O `db-f1-micro` aguenta? Se faltar conexão ou memória, `db-g1-small` antes de qualquer tier dedicado.
 3. **Cloud SQL Studio:** a consulta do roteiro (6:00-7:30) tem de funcionar com o banco sem IP público (precisa de `--data-api-access=ALLOW_DATA_API`, já no `provision.ps1`). Se não funcionar, ligue o IP público como na seção 9 e registre aqui.
 4. Latência do Register/Login (PBKDF2 de 600 mil iterações, ~1,6 s numa vCPU compartilhada; o timeout

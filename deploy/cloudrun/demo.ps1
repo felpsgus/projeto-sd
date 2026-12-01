@@ -3,10 +3,10 @@
 .SYNOPSIS
     Liga/desliga o ambiente da demo (BE-45).
 .PARAMETER Action
-    Warmup    banco ligado + --min 1 nos 4 serviços (nível do serviço, sem criar revisão) (rode ~30 min antes).
+    Warmup    banco ligado + --min 1 nos 4 serviços (nível do serviço, sem criar revisão) (rode ~45 min antes).
     Cooldown  o inverso: min-instances 0 e banco parado (rode logo depois, para não gastar crédito).
     TasksDown desliga o Tasks sem apagá-lo (--scaling=0): a cena da queda.
-    TasksUp   volta ao autoscaling.
+    TasksUp   volta ao autoscaling com --min 1 (o --scaling=auto apaga o min do Warmup). Espere ~2 min; o Cooldown zera.
 .PARAMETER DryRun  Só imprime os comandos.
 #>
 [CmdletBinding()]
@@ -34,5 +34,6 @@ switch ($Action) {
     'Warmup' { Banco 'ALWAYS'; Servicos '1'; Write-Host 'Pronto. Rode o smoke.sh e espere os 4 serviços ficarem verdes.' -ForegroundColor Green }
     'Cooldown' { Servicos '0'; Banco 'NEVER'; Write-Host 'Pronto. Banco parado, serviços escalam a zero.' -ForegroundColor Green }
     'TasksDown' { Gcl @('run', 'services', 'update', 'todolist-tasks', '--scaling=0', '--region', $regiao, '--project', $projeto, '--quiet') }
-    'TasksUp' { Gcl @('run', 'services', 'update', 'todolist-tasks', '--scaling=auto', '--region', $regiao, '--project', $projeto, '--quiet') }
+    'TasksUp' { Gcl @('run', 'services', 'update', 'todolist-tasks', '--scaling=auto', '--region', $regiao, '--project', $projeto, '--quiet')
+        Gcl @('run', 'services', 'update', 'todolist-tasks', '--min', '1', '--region', $regiao, '--project', $projeto, '--quiet') }
 }

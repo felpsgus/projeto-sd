@@ -72,10 +72,19 @@ Escritas **não** têm retry. Um `CreateTask` que chegou ao Tasks e perdeu a res
 
 1. `demo.ps1 -Action TasksDown` roda `gcloud run services update todolist-tasks --scaling=0`. O serviço não é apagado.
 2. Login e perfil continuam funcionando, porque o Identity segue de pé.
-3. A lista de tarefas aciona o Gateway, que tenta de novo, desiste e responde `503` com `Retry-After`. O frontend mostra o aviso de indisponibilidade e um botão para tentar de novo.
-4. `demo.ps1 -Action TasksUp` volta ao autoscaling (`--scaling=auto`). O botão traz as mesmas tarefas do banco.
+3. A lista de tarefas aciona o Gateway, que tenta de novo, desiste e responde `503` com `Retry-After`. O frontend mostra "O serviço está temporariamente indisponível. Tente novamente em instantes." e o botão "Tentar novamente".
+4. `demo.ps1 -Action TasksUp` volta ao autoscaling (`--scaling=auto`) com uma instância mínima. Depois da retomada, o botão traz as mesmas tarefas do banco.
 
-**[A CONFIRMAR NO ENSAIO: código gRPC que o Gateway recebe com o Tasks em `--scaling=0` (esperado `Unavailable`; se for outro, ele entra nos retentáveis e no mapeamento para 503) e texto exato do aviso na tela.]**
+**Medido no ensaio de 30/11/2026:**
+
+| Situação | Resultado |
+|---|---|
+| Tasks em `--scaling=0` | `Unavailable`; 3 tentativas (0,1 a 0,6 s) e `503` com `tasks.unavailable` |
+| `Backends__GrpcRetryMaxAttempts=4`, alterado no painel | 4 tentativas, sem rebuild |
+| Login, cadastro e perfil durante a queda | funcionam |
+| Volta do Tasks | 1º ciclo: a primeira chamada, 47 s depois, respondeu `200`; 2º ciclo: a primeira com sucesso veio 1min54 depois |
+
+**Limite conhecido.** No segundo ciclo, por cerca de 1min30 depois da volta, a borda do Google respondeu 500 sem encaminhar a chamada ao Tasks. O Gateway recebe isso como `Unknown`, e a resposta é `500`, sem retry. As criações tentadas nesse intervalo não chegaram ao Tasks. O mapeamento não foi ampliado porque tratar todo `Unknown` como indisponibilidade esconderia erros reais do serviço.
 
 **Observabilidade.** Os logs saem em JSON (Serilog) com o campo `severity`, que o Cloud Logging reconhece. As retentativas aparecem com o filtro:
 
@@ -106,7 +115,7 @@ Cada linha traz `Status code: 'Unavailable', Attempt: N, Retry: True|False`.
 | identity | https://todolist-identity-2elcb3luiq-uc.a.run.app | interno (ingress `internal`; de fora responde 404) |
 | tasks | https://todolist-tasks-2elcb3luiq-uc.a.run.app | interno (idem) |
 
-A exposição é uma escolha de projeto (D-32 e D-45): o Gateway é a única borda pública, e o 404 nas URLs internas prova a não exposição. A barreira é só o ingress, sem IAM entre serviços. Para expor tudo, basta `deploy.ps1 -Exposure Public`. **[A CONFIRMAR COM O PROFESSOR]** se a exposição interna é aceita.
+A exposição é uma escolha de projeto (D-32 e D-45): o Gateway é a única borda pública, e o 404 nas URLs internas prova a não exposição. A barreira é só o ingress, sem IAM entre serviços. Para expor tudo, basta `deploy.ps1 -Tag <tag> -Exposure Public`. **[A CONFIRMAR COM O PROFESSOR]** se a exposição interna é aceita.
 
 ## 7. Containers e Dockerfiles
 
@@ -138,7 +147,7 @@ As imagens são publicadas no Artifact Registry `us-central1-docker.pkg.dev/sd-2
 | Tarefa criada | aparece na listagem |
 | Compute Engine (`gcloud compute instances list`) | 0 itens |
 
-**Custo.** O banco é `db-f1-micro`, dimensionado para o volume da demo. Fora do uso ele fica parado: `demo.ps1 -Action Cooldown` zera `min-instances` e para a instância. `-Action Warmup` liga tudo cerca de 30 min antes da apresentação, para evitar cold start ao vivo.
+**Custo.** O banco é `db-f1-micro`, dimensionado para o volume da demo. Fora do uso ele fica parado: `demo.ps1 -Action Cooldown` zera `min-instances` e para a instância. `-Action Warmup` liga tudo cerca de 45 min antes da apresentação, para evitar cold start ao vivo.
 
 **Consulta no banco sem IP público.** O IP público do `banco-1` foi desligado. A consulta aos dados é pelo Cloud SQL Studio, no console. **[A CONFIRMAR NO ENSAIO: a consulta no Cloud SQL Studio funciona com o banco sem IP público. Se não funcionar, liga-se o IP público temporariamente, como descrito no runbook.]**
 
