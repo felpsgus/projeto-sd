@@ -37,7 +37,7 @@ DEMO_PASSWORD=... bash deploy/cloudrun/smoke.sh <url-do-frontend>   # no Git Bas
 - Tudo que o `-DryRun` imprime é só escrita; as leituras do `gcloud` rodam de verdade.
 - **Armadilha:** comando `gcloud` contra API desligada abre `(y/N)` e trava. Os scripts conferem antes.
 
-## 3. Mudar a exposição (se o professor pedir tudo público)
+## 3. Mudar a exposição (opcional; o professor aceitou a interna)
 
 ```powershell
 ./deploy/cloudrun/deploy.ps1 -Tag <tag> -Exposure Public     # identity e tasks com --ingress all
@@ -118,7 +118,7 @@ Operações de escrita (criar) **não** são retentadas (D-44): só leituras.
    para `503` esconderia erro real do Tasks. O `--scaling=auto` também apagava o `--min 1`; o `TasksUp` agora
    o restaura (**falta medir a volta assim**).
 2. O `db-f1-micro` aguenta? Se faltar conexão ou memória, `db-g1-small` antes de qualquer tier dedicado.
-3. **Cloud SQL Studio:** a consulta do roteiro (6:00-7:30) tem de funcionar com o banco sem IP público (precisa de `--data-api-access=ALLOW_DATA_API`, já no `provision.ps1`). Se não funcionar, ligue o IP público como na seção 9 e registre aqui.
+3. **Cloud SQL Studio:** medido em 30/11/2026, a consulta do roteiro (6:00-7:30) funciona com o banco sem IP público (precisa de `--data-api-access=ALLOW_DATA_API`, já no `provision.ps1`).
 4. Latência do Register/Login (PBKDF2 de 600 mil iterações, ~1,6 s numa vCPU compartilhada; o timeout
    do Identity no gateway é 10 s).
 5. `min-instances 0`: tempo do primeiro request depois de ocioso (cold start encadeado).

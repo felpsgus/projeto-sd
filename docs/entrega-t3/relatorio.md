@@ -115,7 +115,7 @@ Cada linha traz `Status code: 'Unavailable', Attempt: N, Retry: True|False`.
 | identity | https://todolist-identity-2elcb3luiq-uc.a.run.app | interno (ingress `internal`; de fora responde 404) |
 | tasks | https://todolist-tasks-2elcb3luiq-uc.a.run.app | interno (idem) |
 
-A exposição é uma escolha de projeto (D-32 e D-45): o Gateway é a única borda pública, e o 404 nas URLs internas prova a não exposição. A barreira é só o ingress, sem IAM entre serviços. Para expor tudo, basta `deploy.ps1 -Tag <tag> -Exposure Public`. **[A CONFIRMAR COM O PROFESSOR]** se a exposição interna é aceita.
+A exposição é uma escolha de projeto (D-32 e D-45): o Gateway é a única borda pública, e o 404 nas URLs internas prova a não exposição. A barreira é só o ingress, sem IAM entre serviços. Para expor tudo, basta `deploy.ps1 -Tag <tag> -Exposure Public`. A exposição interna foi confirmada com o professor.
 
 ## 7. Containers e Dockerfiles
 
@@ -149,7 +149,7 @@ As imagens são publicadas no Artifact Registry `us-central1-docker.pkg.dev/sd-2
 
 **Custo.** O banco é `db-f1-micro`, dimensionado para o volume da demo. Fora do uso ele fica parado: `demo.ps1 -Action Cooldown` zera `min-instances` e para a instância. `-Action Warmup` liga tudo cerca de 45 min antes da apresentação, para evitar cold start ao vivo.
 
-**Consulta no banco sem IP público.** O IP público do `banco-1` foi desligado. A consulta aos dados é pelo Cloud SQL Studio, no console. **[A CONFIRMAR NO ENSAIO: a consulta no Cloud SQL Studio funciona com o banco sem IP público. Se não funcionar, liga-se o IP público temporariamente, como descrito no runbook.]**
+**Consulta no banco sem IP público.** O IP público do `banco-1` foi desligado. A consulta aos dados é pelo Cloud SQL Studio, no console. No ensaio de 30/11/2026 a consulta funcionou com o banco sem IP público.
 
 ## 9. Repositório
 
